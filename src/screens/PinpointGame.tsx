@@ -28,7 +28,6 @@ import {
   View,
   TouchableOpacity,
   Platform,
-  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -87,6 +86,7 @@ import { END_CHOREO } from '../lib/motion';
 import { useMyGameGlobe } from '../lib/myGlobe';
 import { TopInsetBar } from '../components/TopInsetBar';
 import { isMobileLayout as isMobile } from '../lib/layout';
+import { useViewport } from '../lib/uiScale';
 
 type QuizMode = 'DUO' | 'CARRE' | 'CASH';
 type Feedback = { correct: boolean; points: number; answer: string };
@@ -155,7 +155,9 @@ export default function PinpointGame({
   const { language, openLanguagePicker } = useLanguage();
   const toast = useToast();
   const c = getColors(isDarkMode);
-  const { height: winH } = useWindowDimensions();
+  // En unités de mise en page : sous le zoom du web ordinateur, la hauteur en
+  // px CSS serait trop grande (lib/uiScale.ts).
+  const { height: winH } = useViewport();
 
   // Session length: per-round config (custom matches) > match-level > 5.
   const currentRound = matchData?.current_round ?? 1;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
@@ -24,6 +24,7 @@ import { useReducedMotion } from '../lib/motion';
 import { supabase } from '../lib/supabase';
 import { tr } from '../i18n';
 import type { AvatarConfig, Match } from '../types';
+import { useStageWidth } from '../lib/stage';
 
 interface RankResult {
   eloChange: number;
@@ -97,7 +98,9 @@ export function MatchResult({
   // la Terre par défaut puis troquer le skin en plein vol ferait un « pop ».
   // Réseau lent : on part quand même après 1,2 s.
   const [profilesReady, setProfilesReady] = useState(!opponentId);
-  const { width: windowW } = useWindowDimensions();
+  // La colonne de jeu, pas la fenêtre : sur ordinateur le jeu est mis en
+  // scène dans une colonne (lib/stage.ts).
+  const windowW = useStageWidth();
   const rm = useReducedMotion();
 
   useEffect(() => {

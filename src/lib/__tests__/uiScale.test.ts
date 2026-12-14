@@ -2,7 +2,7 @@ import { UI_SCALE_MAX, UI_SCALE_MIN_HEIGHT, computeUiScale } from '../uiScale';
 
 /**
  * Le contrat de l'échelle web (voir lib/uiScale.ts) :
- *  - réglage du jour : plafond à 1, donc l'app est rendue 1:1 partout ;
+ *  - réglage du jour : plafond à 1,4, les portables sont agrandis ;
  *  - la courbe reste câblée sous ce plafond — on l'exerce en passant un `max`
  *    explicite, pour que remonter la molette ne soit pas un saut dans le vide :
  *    téléphones et petites fenêtres à 1 exactement, agrandissement doux
@@ -10,13 +10,15 @@ import { UI_SCALE_MAX, UI_SCALE_MIN_HEIGHT, computeUiScale } from '../uiScale';
  *    de hauteur à un écran de jeu.
  */
 describe('computeUiScale', () => {
-  it('renders the app 1:1 on every desktop window with the current cap', () => {
-    expect(UI_SCALE_MAX).toBe(1);
-    expect(computeUiScale(1280, 800)).toBe(1);
-    expect(computeUiScale(1440, 900)).toBe(1);
-    expect(computeUiScale(1512, 982)).toBe(1);
-    expect(computeUiScale(1920, 1080)).toBe(1);
-    expect(computeUiScale(3840, 2160)).toBe(1);
+  it('scales typical laptop screens up with the current cap', () => {
+    expect(UI_SCALE_MAX).toBe(1.4);
+    expect(computeUiScale(1280, 800)).toBe(1.05);
+    expect(computeUiScale(1366, 768)).toBe(1.1);
+    expect(computeUiScale(1440, 900)).toBe(1.2);
+    expect(computeUiScale(1470, 956)).toBe(1.2);
+    expect(computeUiScale(1536, 864)).toBe(1.25);
+    expect(computeUiScale(1920, 1080)).toBe(1.4);
+    expect(computeUiScale(3840, 2160)).toBe(1.4);
   });
 
   it('leaves phones and tablets strictly untouched, cap or no cap', () => {

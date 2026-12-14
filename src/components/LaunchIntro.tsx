@@ -17,7 +17,7 @@
  * exemple quand les polices arrivent après le délai, ne la rejoue pas).
  */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Polygon } from 'react-native-svg';
 
 import { useTheme } from '../contexts/ThemeContext';
@@ -26,6 +26,7 @@ import { useEventCallback } from '../lib/useEventCallback';
 import { CoordLabel, GridLines } from '../theme/decorative';
 import { FONTS } from '../theme/typography';
 import { ScoreText } from './ScoreText';
+import { useViewport } from '../lib/uiScale';
 
 /** La partition (ms depuis le montage). */
 export const INTRO_CHOREO = {
@@ -153,7 +154,7 @@ function CompassRoseLarge({ size, isDark, background }: { size: number; isDark: 
 export function LaunchIntro({ onDone }: LaunchIntroProps) {
   const { colors: c, isDarkMode } = useTheme();
   const rm = useReducedMotion();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useViewport();
   const onDoneStable = useEventCallback(() => {
     markLaunchIntroDone();
     onDone();
