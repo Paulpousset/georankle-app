@@ -15,7 +15,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Home, ChevronRight, Users } from 'lucide-react-native';
@@ -58,6 +58,7 @@ import ChallengeQuiz from './ChallengeQuiz';
 import { challengeForSeed, getChallenge } from '../data/challenges';
 import FindCountryGame from './FindCountryGame';
 import { ClassicGame } from './ClassicGame';
+import { useStageWidth } from '../lib/stage';
 
 interface FfaMatchProps {
   match: Match;
@@ -107,7 +108,7 @@ export default function FfaMatch({ match, user, onExit }: FfaMatchProps) {
   const { isDarkMode } = useTheme();
   const { language } = useLanguage();
   const colors = getColors(isDarkMode);
-  const { width: windowW } = useWindowDimensions();
+  const windowW = useStageWidth();
 
   const gd = (match.game_data ?? {}) as {
     seed?: number;
