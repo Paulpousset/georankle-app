@@ -15,7 +15,8 @@ surfaces ont donc maintenant chacune leur interrupteur :
 Les pauses pub web suivent exactement les mêmes règles que sur mobile : flags
 `interstitial_ads_v2` / `rewarded_ads` (déjà à `true`), une interstitielle au
 plus toutes les 6 minutes, 10 par jour, aucune pendant les 3 premiers jours
-d'un nouveau joueur, jamais pendant une partie (la partie suivante ne démarre
+d'un nouveau joueur **sur mobile seulement** (sur le web les pubs commencent
+dès le premier jour, décision du 14/12 : joueurs plus éphémères), jamais pendant une partie (la partie suivante ne démarre
 qu'à la fermeture de la pub). Côté Google, `data-ad-frequency-hint="60s"` sur
 la balise de `/play` sert de plancher. Le son des pubs suit le réglage son du
 jeu.
