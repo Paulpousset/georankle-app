@@ -29,10 +29,11 @@
  * ── Web (AdSense) — INTEGRATED (2026-07-22) ──────────────────────────────────
  * On web the same rewarded/interstitial entry points route to AdSense ad
  * breaks (./adsWeb, Ad Placement API) instead of AdMob — same flags, same
- * server-side claims, same interstitial gate. Web is ADDITIONALLY gated on the
- * 'web_ads' flag so it goes live only once the AdSense site is approved,
- * independently of mobile. Desktop also gets non-blocking side-rail display
- * units (SideRailAds.web.tsx). Checklist: guide-pubs-web.md.
+ * server-side claims, same interstitial gate. The ad breaks are ADDITIONALLY
+ * gated on the 'web_ad_breaks' flag (H5 Games Ads, accepted for playgeog.com
+ * on 14/12/2026), independently of mobile AND of the desktop side-rail
+ * display units (SideRailAds.web.tsx, flag 'web_ads', which wait for the
+ * AdSense site review). Checklist: guide-pubs-web.md.
  *
  * ⚠️ react-native-google-mobile-ads is pinned EXACTLY at 16.3.0: 16.4.0 pulls
  * play-services-ads 25.4.0 whose Kotlin metadata (2.3) can't be read by this
@@ -43,7 +44,13 @@
 import { Platform } from 'react-native';
 
 import { loadAdsSdk, type AdsSdk } from './adsSdk';
-import { initWebAds, showWebInterstitial, showWebRewardedAd, webAdsSupported } from './adsWeb';
+import {
+  initWebAds,
+  showWebInterstitial,
+  showWebRewardedAd,
+  webAdsSupported,
+  type WebBreakPlacement,
+} from './adsWeb';
 import { supabase } from './supabase';
 import { isFeatureEnabled } from './featureFlags';
 import { shouldShowAtBreak } from './interstitialGate';
@@ -194,7 +201,7 @@ function loadAndShowAd(sdk: AdsSdk): Promise<boolean> {
 export async function rewardedAdsAvailable(): Promise<boolean> {
   if (!(await isFeatureEnabled('rewarded_ads'))) return false;
   if (Platform.OS === 'web') {
-    if (!webAdsSupported() || !(await isFeatureEnabled('web_ads'))) return false;
+    if (!(await webAdBreaksOn())) return false;
     initWebAds(); // preload ad breaks so the first tap has an ad ready
     return true;
   }
@@ -233,7 +240,7 @@ export async function watchRewardedAd(): Promise<
 > {
   if (!(await isFeatureEnabled('rewarded_ads'))) return { earned: false, reason: 'disabled' };
   if (Platform.OS === 'web') {
-    if (!webAdsSupported() || !(await isFeatureEnabled('web_ads'))) {
+    if (!(await webAdBreaksOn())) {
       return { earned: false, reason: 'disabled' };
     }
     const outcome = await showWebRewardedAd();
@@ -304,6 +311,11 @@ export async function claimRewardedAd(): Promise<RewardedAdResult> {
   };
 }
 
+/** Web only: H5 ad breaks may run (runtime supports it + 'web_ad_breaks' on). */
+async function webAdBreaksOn(): Promise<boolean> {
+  return webAdsSupported() && (await isFeatureEnabled('web_ad_breaks'));
+}
+
 // ── Interstitial ads (flag-gated, frequency-capped) ──────────────────────────
 // Unlike rewarded ads, interstitials are shown proactively at natural breaks
 // (leaving a finished game) and grant nothing — so there's no server claim, just
@@ -359,20 +371,21 @@ function loadAndShowInterstitial(sdk: AdsSdk, loadTimeoutMs = AD_LOAD_TIMEOUT_MS
  * less than 6 min since the last ad / app launch, or daily cap hit → no-op). Fire and
  * forget: navigation can proceed behind the ad. Never throws.
  */
-export async function maybeShowInterstitial(
-  { loadTimeoutMs = AD_LOAD_TIMEOUT_MS }: { loadTimeoutMs?: number } = {},
-): Promise<void> {
+export async function maybeShowInterstitial({
+  loadTimeoutMs = AD_LOAD_TIMEOUT_MS,
+  webPlacement = 'browse',
+}: { loadTimeoutMs?: number; webPlacement?: WebBreakPlacement } = {}): Promise<void> {
   // Mode tournage : aucune pub ne doit couvrir une vidéo.
   if (RECORDING_MODE) return;
   if (!(await isFeatureEnabled('interstitial_ads_v2'))) return;
   // Web needs its own flag too — checked BEFORE the gate so an off switch
   // doesn't burn gate credits.
   const web = Platform.OS === 'web';
-  if (web && !(webAdsSupported() && (await isFeatureEnabled('web_ads')))) return;
+  if (web && !(await webAdBreaksOn())) return;
   // Consult the gate BEFORE touching the SDK.
   if (!(await shouldShowAtBreak())) return;
   if (web) {
-    const shown = await showWebInterstitial();
+    const shown = await showWebInterstitial(webPlacement);
     track(shown ? 'interstitial_shown' : 'interstitial_failed', {});
     return;
   }
@@ -403,7 +416,10 @@ export function afterAdBreak(start: () => void): () => void {
   return () => {
     if (betweenGamesBusy) return;
     betweenGamesBusy = true;
-    void maybeShowInterstitial({ loadTimeoutMs: BETWEEN_GAMES_LOAD_TIMEOUT_MS }).finally(() => {
+    void maybeShowInterstitial({
+      loadTimeoutMs: BETWEEN_GAMES_LOAD_TIMEOUT_MS,
+      webPlacement: 'next',
+    }).finally(() => {
       betweenGamesBusy = false;
       start();
     });

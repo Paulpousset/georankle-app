@@ -76,6 +76,17 @@ export const ADSENSE_HEAD = `  <meta name="google-adsense-account" content="${AD
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${AD_CLIENT}" crossorigin="anonymous"></script>`;
 
 /**
+ * La même balise pour les pages de jeu (/play) : elle porte en plus l'indice de
+ * fréquence des « Annonces pour jeux H5 » (Ad Placement API — interstitiels et
+ * vidéos récompensées, src/lib/adsWeb.ts). Ces attributs ne sont lus que sur la
+ * balise qui charge la bibliothèque, et l'app réutilise cette balise au lieu
+ * d'en injecter une seconde : ils doivent donc être ici. 60 s est un plancher
+ * côté Google ; la vraie règle reste interstitialGate.ts (une toutes les 6 min).
+ */
+export const ADSENSE_GAME_HEAD = `  <meta name="google-adsense-account" content="${AD_CLIENT}" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${AD_CLIENT}" data-ad-frequency-hint="60s" crossorigin="anonymous"></script>`;
+
+/**
  * Le bloc `<link rel="alternate">` d'une page.
  *
  * Trois règles, toutes vérifiées par `site/lib/validate.mjs` après génération :

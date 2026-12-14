@@ -66,10 +66,20 @@ function queue(): Array<Record<string, unknown>> {
 
 let scriptInjected = false;
 
-/** Inject the adsbygoogle script once (idempotent, no-op off web). */
+/**
+ * Inject the adsbygoogle script once (idempotent, no-op off web).
+ *
+ * The indexable /play pages already carry the library in their static
+ * <head> (ADSENSE_GAME_HEAD, site/lib/layout.mjs — same frequency hint): a
+ * second copy would make adsbygoogle.js complain and could drop the ad-break
+ * attributes, so an existing tag is reused as is.
+ */
 export function ensureAdsScript(): void {
   if (!webAdsSupported() || scriptInjected) return;
   scriptInjected = true;
+  if (document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) {
+    return;
+  }
   const s = document.createElement('script');
   s.async = true;
   s.crossOrigin = 'anonymous';
@@ -84,6 +94,17 @@ export function ensureAdsScript(): void {
 
 let configured = false;
 
+/** The in-game sound setting, read lazily: sfx pulls in expo-audio and
+ * AsyncStorage, which this import-safe module must not load eagerly. */
+function gameSoundOn(): boolean {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return (require('./sfx') as typeof import('./sfx')).isSfxEnabled();
+  } catch {
+    return true;
+  }
+}
+
 /** One-time web ads start: script + preload ad breaks (the adConfig call). */
 export function initWebAds(): void {
   if (!webAdsSupported()) return;
@@ -91,7 +112,9 @@ export function initWebAds(): void {
   if (configured) return;
   configured = true;
   try {
-    queue().push({ preloadAdBreaks: 'on', sound: 'on' });
+    // `sound` mirrors the in-game sound setting: a player who muted the game
+    // gets muted ads.
+    queue().push({ preloadAdBreaks: 'on', sound: gameSoundOn() ? 'on' : 'off' });
   } catch {
     configured = false;
   }
@@ -143,10 +166,17 @@ export function showWebRewardedAd(): Promise<WebAdOutcome> {
 }
 
 /**
+ * Where an interstitial break happens, in Ad Placement API terms:
+ *  - 'next'   — between two games (replay, next level, next daily);
+ *  - 'browse' — the player leaves a finished game for the menu.
+ */
+export type WebBreakPlacement = 'next' | 'browse';
+
+/**
  * Show one interstitial ad break at a natural pause; resolves to whether an ad
  * was actually displayed. Never rejects.
  */
-export function showWebInterstitial(): Promise<boolean> {
+export function showWebInterstitial(placement: WebBreakPlacement = 'browse'): Promise<boolean> {
   if (!webAdsSupported()) return Promise.resolve(false);
   initWebAds();
   return new Promise<boolean>((resolve) => {
@@ -161,8 +191,8 @@ export function showWebInterstitial(): Promise<boolean> {
     const timer = setTimeout(() => settle(false), BREAK_READY_TIMEOUT_MS);
     try {
       queue().push({
-        type: 'browse',
-        name: 'game_over',
+        type: placement,
+        name: placement === 'next' ? 'next_game' : 'game_over',
         beforeAd: () => {
           shown = true;
           clearTimeout(timer);
