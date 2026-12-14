@@ -12,6 +12,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 import {
   decide,
   inNewPlayerGrace,
+  graceAppliesOn,
   MIN_INTERVAL_MS,
   NEW_PLAYER_GRACE_MS,
   DAILY_CAP,
@@ -95,5 +96,13 @@ describe('new-player grace — inNewPlayerGrace()', () => {
 
   it('never applies to a veteran device (first seen = 0)', () => {
     expect(inNewPlayerGrace(0, T0)).toBe(false);
+  });
+});
+
+describe('new-player grace — graceAppliesOn()', () => {
+  it('protects new players on mobile only; web shows ads from day one', () => {
+    expect(graceAppliesOn('ios')).toBe(true);
+    expect(graceAppliesOn('android')).toBe(true);
+    expect(graceAppliesOn('web')).toBe(false);
   });
 });

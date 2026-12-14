@@ -9,6 +9,7 @@
  * (fully unit-tested); the async wrapper just persists the state in AsyncStorage.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 /** Minimum time between two interstitials (and from app launch to the first). */
 export const MIN_INTERVAL_MS = 6 * 60 * 1000;
@@ -24,6 +25,16 @@ const FIRST_SEEN_KEY = 'interstitial_first_seen_v1';
  * never), and a full-screen ad there costs far more than the few cents it earns.
  */
 export const NEW_PLAYER_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whether the new-player grace applies on this platform. Mobile only (decision
+ * 14/12/2026): web players come from portals and search, play one or two
+ * sessions and leave, so on web the grace would skip nearly every ad. The
+ * 6-minute interval and the daily cap still apply everywhere.
+ */
+export function graceAppliesOn(os: string): boolean {
+  return os !== 'web';
+}
 
 /** Pure: is this device still inside the new-player grace window? */
 export function inNewPlayerGrace(firstSeenAt: number, now: number): boolean {
@@ -93,7 +104,9 @@ async function write(state: GateState): Promise<void> {
 export async function shouldShowAtBreak(): Promise<boolean> {
   const prev = await read();
   const now = Date.now();
-  if (inNewPlayerGrace(await firstSeenAt(prev, now), now)) return false;
+  if (graceAppliesOn(Platform.OS) && inNewPlayerGrace(await firstSeenAt(prev, now), now)) {
+    return false;
+  }
   const { show, next } = decide(prev, now, SESSION_START);
   if (show) await write(next);
   return show;
