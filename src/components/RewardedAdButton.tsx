@@ -7,7 +7,7 @@
  * daily cap is spent — so shipping it visible-nowhere is safe today.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { Play } from 'lucide-react-native';
 
 import {
@@ -17,6 +17,7 @@ import {
   rewardedAdsAvailable,
   showRewardedAd,
 } from '../lib/monetization';
+import { lastWebBreakStatus } from '../lib/adsWeb';
 import { track } from '../lib/analytics';
 import { getColors } from '../theme/colors';
 import { FONTS } from '../theme/typography';
@@ -83,7 +84,11 @@ export function RewardedAdButton({ context, onEarned }: RewardedAdButtonProps) {
         toast.info(tr(language, 'Pub interrompue — pas de récompense.', 'Ad skipped — no reward.'));
       } else if (result.reason !== 'disabled') {
         toast.error(tr(language, 'Pub indisponible — réessaie plus tard.', 'Ad unavailable — try again later.'));
-        track('rewarded_ad_failed', { context, reason: result.reason ?? 'failed' });
+        track('rewarded_ad_failed', {
+          context,
+          reason: result.reason ?? 'failed',
+          ...(Platform.OS === 'web' ? { break_status: lastWebBreakStatus() } : {}),
+        });
       }
     } finally {
       setBusy(false);

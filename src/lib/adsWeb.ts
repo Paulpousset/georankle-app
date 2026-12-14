@@ -123,6 +123,22 @@ export function initWebAds(): void {
 export type WebAdOutcome = 'viewed' | 'dismissed' | 'unavailable';
 
 /**
+ * Google's own verdict on the last ad break (adBreakDone's breakStatus:
+ * 'notReady', 'noAdPreloaded', 'frequencyCapped', 'timeout', 'error',
+ * 'ignored', 'other'…), or 'client_timeout' when Google never answered. Sent
+ * with the failure analytics so an "ad unavailable" can be told apart from an
+ * adblocker or a no-fill.
+ */
+let lastStatus = '';
+export function lastWebBreakStatus(): string {
+  return lastStatus;
+}
+function noteStatus(kind: string, status: string | undefined): void {
+  lastStatus = status || 'unknown';
+  if (lastStatus !== 'viewed') console.info(`[ads] ${kind} break: ${lastStatus}`);
+}
+
+/**
  * Show one rewarded ad break; resolves to whether the reward was genuinely
  * earned ('viewed'), the user bailed ('dismissed'), or no ad could be shown
  * ('unavailable'). Never rejects.
@@ -141,7 +157,10 @@ export function showWebRewardedAd(): Promise<WebAdOutcome> {
     };
     // Only guards the "does an ad exist" phase — once beforeReward fires the
     // ad is on screen and may run far longer than the timeout.
-    const timer = setTimeout(() => settle('unavailable'), BREAK_READY_TIMEOUT_MS);
+    const timer = setTimeout(() => {
+      noteStatus('reward', 'client_timeout');
+      settle('unavailable');
+    }, BREAK_READY_TIMEOUT_MS);
     try {
       queue().push({
         type: 'reward',
@@ -155,6 +174,7 @@ export function showWebRewardedAd(): Promise<WebAdOutcome> {
         adDismissed: () => settle('dismissed'),
         // Fires for every placement, shown or not — resolves the no-ad path.
         adBreakDone: (info?: { breakStatus?: string }) => {
+          noteStatus('reward', info?.breakStatus);
           if (!shown) settle('unavailable');
           else settle(info?.breakStatus === 'viewed' ? 'viewed' : 'dismissed');
         },
@@ -188,7 +208,10 @@ export function showWebInterstitial(placement: WebBreakPlacement = 'browse'): Pr
       clearTimeout(timer);
       resolve(v);
     };
-    const timer = setTimeout(() => settle(false), BREAK_READY_TIMEOUT_MS);
+    const timer = setTimeout(() => {
+      noteStatus(placement, 'client_timeout');
+      settle(false);
+    }, BREAK_READY_TIMEOUT_MS);
     try {
       queue().push({
         type: placement,
@@ -197,7 +220,10 @@ export function showWebInterstitial(placement: WebBreakPlacement = 'browse'): Pr
           shown = true;
           clearTimeout(timer);
         },
-        adBreakDone: () => settle(shown),
+        adBreakDone: (info?: { breakStatus?: string }) => {
+          noteStatus(placement, info?.breakStatus);
+          settle(shown);
+        },
       });
     } catch {
       settle(false);

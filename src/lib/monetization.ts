@@ -46,6 +46,7 @@ import { Platform } from 'react-native';
 import { loadAdsSdk, type AdsSdk } from './adsSdk';
 import {
   initWebAds,
+  lastWebBreakStatus,
   showWebInterstitial,
   showWebRewardedAd,
   webAdsSupported,
@@ -386,7 +387,9 @@ export async function maybeShowInterstitial({
   if (!(await shouldShowAtBreak())) return;
   if (web) {
     const shown = await showWebInterstitial(webPlacement);
-    track(shown ? 'interstitial_shown' : 'interstitial_failed', {});
+    track(shown ? 'interstitial_shown' : 'interstitial_failed', {
+      ...(shown ? {} : { break_status: lastWebBreakStatus() }),
+    });
     return;
   }
   const sdk = loadAdsSdk();
