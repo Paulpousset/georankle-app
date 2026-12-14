@@ -1,4 +1,29 @@
-# Pubs sur le web — état et marche à suivre (mis à jour le 23/11/2026)
+# Pubs sur le web — état et marche à suivre (mis à jour le 14/12/2026)
+
+## Annonces pour jeux H5 — acceptées le 14/12/2026
+
+AdSense a accepté playgeog.com pour les **« Annonces pour jeux H5 »** (Ad
+Placement API : `adBreak` / `adConfig`). C'est une validation distincte de
+l'examen du site pour les annonces display, toujours en attente. Les deux
+surfaces ont donc maintenant chacune leur interrupteur :
+
+| Flag | Ce qu'il allume | Quand l'activer |
+| --- | --- | --- |
+| `web_ad_breaks` | interstitiel entre deux parties (`type: 'next'`) ou en quittant une partie terminée (`'browse'`), vidéo récompensée pour des pièces (`'reward'`) | **maintenant**, après le déploiement |
+| `web_ads` | les deux rails verticaux dans les gouttières du jeu (ordi ≥1340px) | après l'approbation du site |
+
+Les pauses pub web suivent exactement les mêmes règles que sur mobile : flags
+`interstitial_ads_v2` / `rewarded_ads` (déjà à `true`), une interstitielle au
+plus toutes les 6 minutes, 10 par jour, aucune pendant les 3 premiers jours
+d'un nouveau joueur, jamais pendant une partie (la partie suivante ne démarre
+qu'à la fermeture de la pub). Côté Google, `data-ad-frequency-hint="60s"` sur
+la balise de `/play` sert de plancher. Le son des pubs suit le réglage son du
+jeu.
+
+**Activation par Paul, une fois la version déployée sur playgeog.com** : lancer
+`web_ad_breaks.sql` (crée le flag, éteint), puis
+`UPDATE public.feature_flags SET enabled = true WHERE key = 'web_ad_breaks';`.
+Retour arrière : la même requête avec `false`, effet immédiat, sans build.
 
 ## Où on en est
 
@@ -221,7 +246,7 @@ apparaisse) avant de cliquer sur « Demander un examen ».
 | Pages de contenu, **mobile et tablette** | **aucune publicité, jamais** | garanti par le code |
 | Écrans de jeu, **ordi ≥1340px** | 2 rails verticaux dans les gouttières de la colonne de jeu | remontés le 16/08, sous flag `web_ads` |
 | Écrans de jeu, **mobile et tablette** | **aucun rail** | garanti par `railSize()` |
-| Écrans de jeu, toutes tailles | Rewarded + interstitiel (Ad Placement API, format prévu pour les jeux) | codé, sous flag `web_ads` |
+| Écrans de jeu, toutes tailles | Rewarded + interstitiel (Ad Placement API, format prévu pour les jeux) | accepté le 14/12, sous flag `web_ad_breaks` |
 | Pages d'erreur (`/404`) | aucune publicité | conforme |
 
 ## ⚠️ NE PAS activer les Auto ads

@@ -20,6 +20,10 @@ export type FeatureFlag =
   | 'interstitial_ads_v2'
   | 'banner_ads'
   | 'web_ads'
+  // H5 Games Ads (Ad Placement API: interstitial + rewarded ad breaks) on web,
+  // separate from 'web_ads' (desktop display rails) — the two are approved by
+  // AdSense separately. See web_ad_breaks.sql.
+  | 'web_ad_breaks'
   | 'avatar_3d'
   | 'globe_3d'
   | 'menu_globe_3d'
