@@ -138,7 +138,9 @@ const postedFor = (p) => postedForTarget(p, TARGET);
 
 function pending(state, langs = LANGS) {
   const order = loadOrder();
-  const releases = JSON.parse(gh('release', 'list', '--limit', '100', '--json', 'tagName,createdAt,publishedAt'));
+  // Plus de 100 releases : avec --limit 100, shorts-next (créée en octobre) sortait
+  // de la liste et la file des nouvelles vidéos était ignorée.
+  const releases = JSON.parse(gh('release', 'list', '--limit', '1000', '--json', 'tagName,createdAt,publishedAt'));
   const assetsOf = (tag) => JSON.parse(gh('release', 'view', tag, '--json', 'assets')).assets.map((a) => a.name);
   return upcoming({
     state, releases, assetsOf, target: TARGET, kind: KIND, langs, minRelease: MIN_RELEASE, minReleaseApp: MIN_RELEASE_APP,
